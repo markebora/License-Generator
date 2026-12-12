@@ -38,14 +38,19 @@ jobs:
 
       - name: Use the app icon as launcher icon
         run: |
-          RES=android/app/src/main/res
-          rm -rf $RES/mipmap-anydpi-v26
-          for d in mdpi:48 hdpi:72 xhdpi:96 xxhdpi:144 xxxhdpi:192; do
-            dir=$RES/mipmap-${d%%:*}; size=${d##*:}
-            convert icon-512.png -resize ${size}x${size} $dir/ic_launcher.png
-            cp $dir/ic_launcher.png $dir/ic_launcher_round.png
-            cp $dir/ic_launcher.png $dir/ic_launcher_foreground.png
-          done
+          pip install pillow
+          python3 - <<'PY'
+          from PIL import Image
+          import os, shutil
+          res = "android/app/src/main/res"
+          shutil.rmtree(res + "/mipmap-anydpi-v26", ignore_errors=True)
+          src = Image.open("icon-512.png").convert("RGBA")
+          for d, size in [("mdpi",48),("hdpi",72),("xhdpi",96),("xxhdpi",144),("xxxhdpi",192)]:
+              folder = f"{res}/mipmap-{d}"
+              img = src.resize((size, size), Image.LANCZOS)
+              for name in ("ic_launcher.png", "ic_launcher_round.png", "ic_launcher_foreground.png"):
+                  img.save(f"{folder}/{name}")
+          PY
 
       # Signed release if you added the keystore secrets (see notes), otherwise a debug-signed APK.
       - name: Build APK
